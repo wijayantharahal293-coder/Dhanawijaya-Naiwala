@@ -1,0 +1,18 @@
+{
+  "name": "Dhanawijaya Production POS",
+  "short_name": "Dhanawijaya POS",
+  "description": "Dhanawijaya Production POS & Inventory System",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "ChatGPT Image Jun 6, 2026, 01_09_16 AM.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

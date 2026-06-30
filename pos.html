@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>POS Billing - Dhanawijaya POS</title>
+  <!-- PWA Manifest & Settings -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#020617">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dhanawijaya POS">
+  <link rel="apple-touch-icon" href="ChatGPT Image Jun 6, 2026, 01_09_16 AM.png">
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js')
+          .then(reg => console.log('Service Worker registered:', reg.scope))
+          .catch(err => console.error('Service Worker registration failed:', err));
+      });
+    }
+  </script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Custom Styling -->
+  <link rel="stylesheet" href="css/custom.css">
+  <style>
+    body {
+      font-family: 'Outfit', sans-serif;
+    }
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #receiptModal, #receiptModal * {
+        visibility: visible;
+      }
+      #receiptModal {
+        position: absolute;
+        left: 0;
+        top: 0;
+        padding: 0;
+        background: transparent !important;
+      }
+      #receiptPrintModal {
+        width: 100% !important;
+        max-width: 290px !important; /* ~76mm safe area for 80mm printer */
+        margin: 0 auto !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+      .no-print, [class*="no-print"], button {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-slate-900 border-b border-white/5 px-4 py-3 sm:px-6 sm:py-4 flex flex-col sm:flex-row gap-3 items-start sm:items-center sticky top-0 z-30">
+    <div class="flex items-center gap-3">
+      <div class="w-12 h-12 rounded-xl overflow-hidden border border-white/10 flex items-center justify-center bg-slate-950">
+        <img src="ChatGPT Image Jun 6, 2026, 01_09_16 AM.png" alt="Logo" class="w-full h-full object-cover">
+      </div>
+      <div>
+        <h1 class="font-bold text-lg leading-tight">Dhanawijaya POS</h1>
+        <div class="flex flex-wrap items-center gap-2 mt-0.5">
+          <span id="activeBranch" class="text-xs text-slate-400 font-medium">Loading branch...</span>
+          <span class="w-1 h-1 rounded-full bg-slate-600"></span>
+          <span id="cashierDisplay" class="text-xs text-emerald-400 font-medium">Cashier: Loading...</span>
+          <span class="w-1 h-1 rounded-full bg-slate-600"></span>
+          <span class="inline-flex items-center gap-1 text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full font-medium uppercase tracking-wider">
+            POS Terminal
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Nav Links -->
+    <nav class="flex items-center gap-1.5 sm:gap-2">
+      <a href="pos.html" class="flex items-center gap-1.5 px-3 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl text-xs sm:text-sm font-semibold transition-all">
+        <i class="fa-solid fa-calculator"></i> <span class="hidden sm:inline">Billing</span>
+      </a>
+      <a href="inventory.html" class="flex items-center gap-1.5 px-3 py-2 hover:bg-white/5 border border-transparent hover:border-white/5 text-slate-300 hover:text-white rounded-xl text-xs sm:text-sm font-semibold transition-all">
+        <i class="fa-solid fa-boxes-stacked"></i> <span class="hidden sm:inline">Inventory</span>
+      </a>
+      <a href="dashboard.html" class="flex items-center gap-1.5 px-3 py-2 hover:bg-white/5 border border-transparent hover:border-white/5 text-slate-300 hover:text-white rounded-xl text-xs sm:text-sm font-semibold transition-all">
+        <i class="fa-solid fa-chart-line"></i> <span class="hidden sm:inline">Dashboard</span>
+      </a>
+    </nav>
+
+    <!-- Connection Status & User Control -->
+    <div class="flex items-center gap-4">
+      <!-- Network Connection Pulse -->
+      <div class="flex items-center gap-2 bg-slate-900/80 border border-white/5 px-3 py-1.5 rounded-xl text-xs font-medium">
+        <span id="connectionDot" class="w-2.5 h-2.5 rounded-full bg-slate-500 animate-pulse"></span>
+        <span id="connectionText" class="text-slate-400">Offline Mode</span>
+      </div>
+
+      <!-- Sync Status -->
+      <button id="manualSyncBtn" class="flex items-center justify-center p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/5 hover:border-white/10 transition-all text-sm relative" title="Force Cloud Sync">
+        <i class="fa-solid fa-rotate animate-spin-slow"></i>
+        <!-- Unsynced notification dot -->
+        <span id="unsyncedCountBadge" class="absolute -top-1 -right-1 bg-amber-500 text-slate-950 font-bold text-[9px] w-4.5 h-4.5 rounded-full flex items-center justify-center border-2 border-slate-900 hidden">
+          0
+        </span>
+      </button>
+
+      <!-- Receipt Customizer Button -->
+      <button onclick="openReceiptSettingsModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/5 hover:border-white/10 text-xs font-medium transition-all" title="Customize printed invoice text">
+        <i class="fa-solid fa-receipt text-emerald-400"></i> <span class="hidden sm:inline">Receipt Customizer</span>
+      </button>
+
+      <button onclick="logoutBranch()" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 text-xs font-medium transition-all">
+        <i class="fa-solid fa-right-from-bracket"></i> Logout
+      </button>
+    </div>
+  </header>
+
+  <!-- Main POS Grid Workspace -->
+  <main id="posMainContent" class="flex-1 grid grid-cols-1 lg:grid-cols-12 lg:overflow-hidden overflow-y-auto">
+    
+    <!-- Left Section: Catalog & Search (Col span: 7) -->
+    <section id="productPanel" class="lg:col-span-7 flex flex-col border-r border-white/5 bg-slate-950 p-6 overflow-y-auto">
+      
+      <!-- Catalog Controls -->
+      <div class="flex flex-col sm:flex-row gap-4 items-center justify-between mb-6">
+        <!-- Search & Manual Barcode input -->
+        <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto items-center">
+          <div class="relative w-full sm:w-80">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <i class="fa-solid fa-magnifying-glass text-sm"></i>
+            </span>
+            <input type="text" id="productSearch" autocomplete="off" oninput="filterProducts()" placeholder="Search spices, vacuum packs..." class="w-full bg-slate-900/60 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all">
+            <!-- Autocomplete suggestions dropdown -->
+            <div id="productSearchSuggestions" class="absolute left-0 right-0 top-full mt-2 bg-slate-900/95 backdrop-blur-md border border-white/10 rounded-2xl shadow-2xl z-50 overflow-hidden hidden max-h-64 overflow-y-auto divide-y divide-white/5">
+              <!-- Dynamically populated suggestions -->
+            </div>
+          </div>
+          
+          <button onclick="processBarcodeEntry()" class="w-full sm:w-auto bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 text-xs font-semibold py-2.5 px-4 rounded-xl transition-all flex items-center gap-1.5 justify-center">
+            <i class="fa-solid fa-keyboard text-emerald-400"></i> Add Barcode
+          </button>
+        </div>
+
+        <!-- Category Buttons -->
+        <div class="flex flex-wrap bg-slate-900 p-1 border border-white/5 rounded-xl w-full sm:w-auto">
+          <button onclick="changeCategory('all')" id="cat-all" class="flex-1 px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-semibold bg-emerald-500 text-slate-950 transition-all">
+            All
+          </button>
+          <button onclick="changeCategory('weigh')" id="cat-weigh" class="flex-1 px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-semibold text-slate-400 hover:text-white transition-all">
+            Weighed Items
+          </button>
+          <button onclick="changeCategory('own')" id="cat-own" class="flex-1 px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-semibold text-slate-400 hover:text-white transition-all">
+            Own Spices
+          </button>
+          <button onclick="changeCategory('resell')" id="cat-resell" class="flex-1 px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-semibold text-slate-400 hover:text-white transition-all">
+            Resell Products
+          </button>
+          <button onclick="changeCategory('vacuum')" id="cat-vacuum" class="flex-1 px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-semibold text-slate-400 hover:text-white transition-all">
+            Vacuum Packing
+          </button>
+        </div>
+      </div>
+
+      <!-- Product Cards Grid -->
+      <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- Right Section: Cart & Summary Checkout (Col span: 5) -->
+    <section id="cartPanel" class="lg:col-span-5 flex flex-col bg-slate-900/40 p-6 lg:overflow-hidden overflow-visible">
+      <!-- Section Title -->
+      <div class="flex items-center justify-between pb-4 border-b border-white/5 mb-4">
+        <h2 class="font-bold text-base tracking-wide flex items-center gap-2">
+          <i class="fa-solid fa-cart-shopping text-emerald-400"></i> Shopping Cart
+        </h2>
+        <div class="flex items-center gap-3">
+          <button onclick="resumeLastSale()" class="text-xs text-emerald-400 hover:text-emerald-300 font-semibold transition-colors flex items-center gap-1" title="පෙර බිල නැවත කැඳවන්න">
+            <i class="fa-solid fa-rotate-left"></i> Resume Last Bill
+          </button>
+          <span class="text-slate-700">|</span>
+          <button onclick="openSearchBillsModal()" class="text-xs text-emerald-400 hover:text-emerald-300 font-semibold transition-colors flex items-center gap-1" title="බිල්පත් සොයන්න">
+            <i class="fa-solid fa-magnifying-glass text-[10px]"></i> Search Bills
+          </button>
+          <span class="text-slate-700">|</span>
+          <button onclick="clearCart()" class="text-xs text-rose-400 hover:text-rose-300 font-medium transition-colors">
+            Clear All
+          </button>
+        </div>
+      </div>
+
+      <!-- Cart Items List (Scrollable Area) -->
+      <div id="cartList" class="flex-1 overflow-y-auto space-y-3 pr-2 mb-4">
+        <!-- Empty Cart Placeholder -->
+        <div id="emptyCartState" class="h-full flex flex-col items-center justify-center text-center text-slate-500 space-y-2 py-10">
+          <i class="fa-solid fa-basket-shopping text-4xl text-slate-700 animate-bounce"></i>
+          <p class="text-sm font-medium">Cart is empty</p>
+          <p class="text-xs">Click on products to add them here</p>
+        </div>
+      </div>
+
+      <!-- Summary Calculations -->
+      <div class="bg-slate-900 border border-white/5 rounded-2xl p-4 space-y-3 mb-4">
+        <div class="flex justify-between text-xs text-slate-400">
+          <span>Subtotal</span>
+          <span id="summarySubtotal">LKR 0.00</span>
+        </div>
+        <div class="flex justify-between text-xs text-slate-400">
+          <span>Item Discounts</span>
+          <span id="summaryDiscount" class="text-rose-400">- LKR 0.00</span>
+        </div>
+        <div class="flex justify-between items-center text-xs text-slate-400">
+          <span>Cart Discount:</span>
+          <div class="flex items-center gap-1.5">
+            <input type="number" id="cartDiscountVal" min="0" placeholder="0" oninput="applyCartDiscount()" class="w-16 bg-slate-950 border border-white/10 rounded px-1.5 py-0.5 text-slate-200 focus:outline-none focus:border-emerald-500 text-xs text-center font-bold">
+            <select id="cartDiscountType" onchange="applyCartDiscount()" class="bg-slate-950 border border-white/10 rounded px-1 py-0.5 text-slate-200 text-xs cursor-pointer focus:outline-none">
+              <option value="flat">LKR</option>
+              <option value="percent">%</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-between text-xs text-slate-400">
+          <span>Branch Tax (0%)</span>
+          <span>LKR 0.00</span>
+        </div>
+        <div class="border-t border-white/5 pt-3 flex justify-between items-center">
+          <span class="font-bold text-sm">Total Amount</span>
+          <span id="summaryTotal" class="font-bold text-xl text-emerald-400">LKR 0.00</span>
+        </div>
+      </div>
+
+      <!-- Checkout Button -->
+      <button onclick="processCheckout()" id="checkoutBtn" disabled class="w-full bg-slate-800 border border-white/5 text-slate-500 cursor-not-allowed font-bold py-4 rounded-2xl transition-all shadow-[0_4px_20px_-5px_rgba(16,185,129,0.3)] hover:shadow-[0_8px_30px_-5px_rgba(16,185,129,0.5)]">
+        COMPLETE CHECKOUT (PAY)
+      </button>
+    </section>
+  </main>
+
+  <!-- Checkout Print / Invoice Modal (Hidden by Default) -->
+  <div id="receiptModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div id="receiptPrintModal" class="w-full max-w-sm bg-white text-slate-950 rounded-3xl p-6 shadow-2xl relative border border-slate-200">
+      
+      <!-- Receipt Header (Compact Layout) -->
+      <div class="text-center border-b border-dashed border-slate-300 pb-2 mb-2 flex flex-col items-center">
+        <!-- Title & Subtitle -->
+        <h1 class="font-black text-2xl font-serif text-slate-950 tracking-tight leading-none mb-1"><span id="receiptTitle">ධනවිජය කුළුබඩු</span></h1>
+        <h2 class="font-bold text-[11px] text-slate-700 tracking-wide uppercase leading-none mb-1" id="receiptSubTitle">Dhanawijaya Spices</h2>
+        
+        <!-- Address & Contact Info & Branches on a single line -->
+        <p class="text-[9px] text-slate-600 font-semibold mt-0.5">
+          <span id="receiptBranchName">නයිවල</span> | <span id="receiptPhoneDisplay">0776319746</span> | <span class="font-medium text-slate-500">ශාඛා: Gampaha, Naiwala</span>
+        </p>
+      </div>
+
+      <!-- Metadata (Compact 2-Line Layout) -->
+      <div id="receiptMetadataBlock" class="text-[10px] text-slate-800 space-y-0.5 mb-2 border-b border-dashed border-slate-300 pb-2">
+        <div class="flex justify-between">
+          <span>බිල්පත (Bill): <span id="receiptNo" class="font-bold text-slate-950">#INV-10023</span></span>
+          <span>කැෂියර් (Cashier): <span id="receiptCashier" class="font-semibold text-slate-950">Loading...</span></span>
+        </div>
+        <div class="flex justify-between">
+          <span id="receiptDateTimeCombo" class="font-mono text-slate-950">-</span>
+          <span id="receiptPaymentMethodCombo" class="font-semibold text-slate-950">-</span>
+        </div>
+        <!-- Customer info if credit, dynamically shown/hidden -->
+        <div id="receiptCustomerInfoCombo" class="flex justify-between border-t border-dashed border-slate-200 pt-0.5 mt-0.5 hidden">
+          <span>ණයගැතියා (Cust): <span id="receiptCustomerName" class="font-bold text-slate-950">-</span></span>
+          <span>දුරකථන (Phone): <span id="receiptCustomerPhone" class="font-mono text-slate-950">-</span></span>
+        </div>
+      </div>
+
+      <!-- Items List -->
+      <div class="border-b border-dashed border-slate-300 pb-4 mb-4 text-xs">
+        <div class="grid grid-cols-12 font-bold mb-2 pb-1 border-b border-dashed border-slate-300 text-[11px] text-slate-800">
+          <span class="col-span-5">භාණ්ඩය (Item)</span>
+          <span class="col-span-2 text-center">ප්‍රමාණය (Qty)</span>
+          <span class="col-span-2 text-right">මිල (Price)</span>
+          <span class="col-span-3 text-right">එකතුව (Total)</span>
+        </div>
+        <div id="receiptItemsContainer" class="space-y-2">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Total & Profit Details -->
+      <div class="space-y-1.5 text-xs mb-4 pt-2 border-t border-dashed border-slate-300">
+        <div id="receiptItemDiscountRow" class="flex justify-between text-slate-600 hidden">
+          <span>භාණ්ඩ වට්ටම් (Item Discount):</span>
+          <span id="receiptItemDiscountAmount" class="font-mono">- Rs. 0.00</span>
+        </div>
+        <div id="receiptCartDiscountRow" class="flex justify-between text-slate-600 hidden">
+          <span>බිල්පත් වට්ටම (Bill Discount):</span>
+          <span id="receiptCartDiscountAmount" class="font-mono">- Rs. 0.00</span>
+        </div>
+        <div id="receiptDiscountRow" class="flex justify-between text-slate-600 font-bold hidden border-t border-dashed border-slate-200 pt-1">
+          <span>මුළු වට්ටම (Total Discount):</span>
+          <span id="receiptDiscountAmount" class="font-mono">- Rs. 0.00</span>
+        </div>
+        <div class="flex justify-between font-bold text-sm border-t-2 border-double border-slate-900 pt-2 text-slate-950">
+          <span>මුළු මුදල (Grand Total):</span>
+          <span id="receiptTotalAmount" class="font-mono text-base text-slate-950">Rs. 0.00</span>
+        </div>
+        <!-- Cash Tendered and Change rows (Dynamic) -->
+        <div id="receiptCashDetailsRow" class="hidden space-y-1 pt-1 border-t border-dashed border-slate-200">
+          <div class="flex justify-between text-slate-600 text-[10px]">
+            <span>ලැබුණු මුදල (Cash Tendered):</span>
+            <span id="receiptCashTendered" class="font-mono">Rs. 0.00</span>
+          </div>
+          <div class="flex justify-between font-semibold text-slate-900 text-[10px]">
+            <span>ඉතිරි මුදල (Change Balance):</span>
+            <span id="receiptChangeBalance" class="font-mono">Rs. 0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Receipt Footer -->
+      <div class="text-center text-xs text-slate-700 border-t border-dashed border-slate-300 pt-3 mt-4 space-y-1">
+        <div id="receiptFooterMessage" class="font-bold text-[10px] leading-tight">
+          ස්තූතියි! නැවතත් පැමිණෙන්න. | Thank You! Visit Us Again.
+        </div>
+        <p class="text-[9px] text-slate-400 mt-2 font-mono">Powered by Dhanawijaya POS</p>
+      </div>
+
+      <!-- Spacing element to feed receipt past thermal printer cutter before print ends -->
+      <div class="receipt-print-spacer"></div>
+
+      <!-- Actions (Non-printable) -->
+      <div class="mt-6 grid grid-cols-2 gap-3 no-print print:!hidden">
+        <button onclick="printReceipt()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs transition-colors flex items-center justify-center gap-2">
+          <i class="fa-solid fa-print"></i> Print Receipt
+        </button>
+        <button onclick="closeReceiptModal()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition-colors">
+          Close Window
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Receipt Settings Customizer Modal (Hidden by Default) -->
+  <div id="receiptSettingsModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 hidden no-print">
+    <div class="w-full max-w-sm bg-slate-900 border border-white/10 rounded-3xl p-6 shadow-2xl relative">
+      <div class="flex items-center justify-between pb-3 border-b border-white/5 mb-4">
+        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+          <i class="fa-solid fa-receipt text-emerald-400"></i> Receipt Customizer
+        </h3>
+        <button onclick="closeReceiptSettingsModal()" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <form id="receiptSettingsForm" onsubmit="saveReceiptSettings(event)" class="space-y-4">
+        <div>
+          <label for="receiptConfTitle" class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Shop Title (Sinhala/English)</label>
+          <input type="text" id="receiptConfTitle" required placeholder="e.g. ධනවිජය නිෂ්පාදන" class="w-full bg-slate-950 border border-white/10 text-white rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-emerald-500 transition-colors">
+        </div>
+        <div>
+          <label for="receiptConfAddress" class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Address / Subtitle</label>
+          <input type="text" id="receiptConfAddress" required placeholder="e.g. ගාල්ල පාර, කොළඹ" class="w-full bg-slate-950 border border-white/10 text-white rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-emerald-500 transition-colors">
+        </div>
+        <div>
+          <label for="receiptConfPhone" class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Contact Number</label>
+          <input type="text" id="receiptConfPhone" placeholder="e.g. 0776311234" class="w-full bg-slate-950 border border-white/10 text-white rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-emerald-500 transition-colors">
+        </div>
+        <div>
+          <label for="receiptConfFooter" class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Footer / Thank you message</label>
+          <input type="text" id="receiptConfFooter" placeholder="e.g. ස්තූතියි! නැවත පැමිණෙන්න." class="w-full bg-slate-950 border border-white/10 text-white rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-emerald-500 transition-colors">
+        </div>
+        <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs transition-colors">
+          Save Template Settings
+        </button>
+      </form>
+    </div>
+  </div>
+  <!-- Weight Entry Modal Dialog (Hidden by Default) -->
+  <div id="weightModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 hidden no-print">
+    <div class="w-full max-w-sm bg-slate-900 border border-white/10 rounded-3xl p-6 shadow-2xl relative">
+      <div class="flex items-center justify-between pb-3 border-b border-white/5 mb-4">
+        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+          <i class="fa-solid fa-scale-balanced text-emerald-400"></i> Enter Weight (kg)
+        </h3>
+        <button onclick="closeWeightModal()" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <form id="weightForm" onsubmit="saveWeightEntry(event)" class="space-y-4">
+        <input type="hidden" id="weightModalProductId">
+        <div>
+          <label id="weightModalProductLabel" class="block text-xs font-semibold text-slate-300 mb-2">Product Name Here</label>
+          <div class="text-[10px] text-slate-400 mb-3">Price per 1kg: <span id="weightModalProductPrice" class="text-emerald-400 font-bold">LKR 0.00</span></div>
+          <input type="text" id="weightModalInput" required oninput="calculateWeightModalPrice()" placeholder="e.g. 250g or 0.250" class="w-full bg-slate-950 border border-white/10 text-white rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500 transition-colors">
+        </div>
+        
+        <div class="flex justify-between items-center text-xs text-slate-400 bg-slate-950/60 p-3 rounded-xl border border-white/5">
+          <span>Calculated Price:</span>
+          <span id="weightModalCalculatedPrice" class="font-bold text-sm text-emerald-400">LKR 0.00</span>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+          <button type="submit" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs transition-colors">
+            Add to Bill
+          </button>
+          <button type="button" onclick="closeWeightModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/5 font-bold py-2.5 rounded-xl text-xs transition-colors">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Checkout Details Modal Dialog (Hidden by Default) -->
+  <div id="checkoutDetailsModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 hidden no-print">
+    <div class="w-full max-w-sm bg-slate-900 border border-white/10 rounded-3xl p-6 shadow-2xl relative">
+      <div class="flex items-center justify-between pb-3 border-b border-white/5 mb-4">
+        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+          <i class="fa-solid fa-cash-register text-emerald-400"></i> Checkout Details
+        </h3>
+        <button type="button" onclick="closeCheckoutDetailsModal()" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <form id="checkoutDetailsForm" onsubmit="submitCheckout(event)" class="space-y-4">
+        <!-- Payment Type Selection -->
+        <div>
+          <label for="checkoutPaymentType" class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Payment Method / ගෙවීම් ක්‍රමය</label>
+          <select id="checkoutPaymentType" onchange="toggleCheckoutPaymentFields()" class="w-full bg-slate-950 border border-white/10 text-white rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-emerald-500 cursor-pointer">
+            <option value="cash">Cash [Alt+1] (මුදල් ගෙවීම්)</option>
+            <option value="credit">Credit [Alt+2] (ණය)</option>
+            <option value="drawings">Owner Drawings [Alt+3] (අයිතිකරුගේ පරිභෝජන)</option>
+          </select>
+        </div>
+
+        <!-- Credit Customer Section (Hidden by default) -->
+        <div id="creditCustomerSection" class="space-y-3 hidden">
+          <div>
+            <label for="customerName" class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Customer Name / පාරිභෝගිකයාගේ නම</label>
+            <input type="text" id="customerName" placeholder="e.g. Kamal Perera" class="w-full bg-slate-950 border border-white/10 text-white rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-emerald-500 transition-colors">
+          </div>
+          <div>
+            <label for="customerPhone" class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Customer Phone / දුරකථන අංකය</label>
+            <input type="text" id="customerPhone" placeholder="e.g. 0771234567" class="w-full bg-slate-950 border border-white/10 text-white rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-emerald-500 transition-colors">
+          </div>
+        </div>
+
+        <!-- Owner Drawings Notice (Hidden by default) -->
+        <div id="drawingsNoticeSection" class="p-3 bg-purple-500/10 border border-purple-500/20 rounded-xl hidden text-[11px] text-purple-300 leading-normal">
+          <i class="fa-solid fa-circle-info text-purple-400 mr-1"></i>
+          අයිතිකරුගේ පරිභෝජනය (Drawings) සඳහා භාණ්ඩ නිකුත් කෙරේ. මෙම බිල්පත cost price (wholeshale මිල) මත සටහන් වන අතර එය ව්‍යාපාරයේ ශුද්ධ ලාභයෙන් අඩු කරනු ලැබේ.
+        </div>
+
+        <!-- Checkout Info Display -->
+        <div class="flex justify-between items-center text-xs text-slate-400 bg-slate-950/60 p-3 rounded-xl border border-white/5">
+          <span>Billing Total:</span>
+          <span id="checkoutModalTotalAmount" class="font-bold text-sm text-emerald-400">LKR 0.00</span>
+        </div>
+
+        <!-- Cash Tendered / ලැබුණු මුදල (Only relevant/visible when Cash payment is selected) -->
+        <div id="cashTenderedSection" class="space-y-2">
+          <div>
+            <label for="cashTenderedInput" class="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Cash Tendered / ලැබුණු මුදල (LKR)</label>
+            <input type="number" id="cashTenderedInput" min="0" step="any" placeholder="Enter cash given by customer" oninput="calculateChangeBalance()" class="w-full bg-slate-950 border border-white/10 text-white rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-emerald-500 transition-colors font-mono">
+          </div>
+          <div class="flex justify-between items-center text-xs text-slate-400 bg-slate-950/60 p-3 rounded-xl border border-white/5">
+            <span>Change / ඉතිරි මුදල:</span>
+            <span id="checkoutChangeDisplay" class="font-bold text-sm text-emerald-400 font-mono">LKR 0.00</span>
+          </div>
+        </div>
+
+        <!-- Submit and Cancel Buttons -->
+        <div class="flex gap-3 pt-2">
+          <button type="submit" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs transition-colors">
+            Confirm & Print
+          </button>
+          <button type="button" onclick="closeCheckoutDetailsModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/5 font-bold py-2.5 rounded-xl text-xs transition-colors">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Search Bills Modal Dialog (Hidden by Default) -->
+  <div id="searchBillsModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 hidden no-print">
+    <div class="w-full max-w-xl bg-slate-900 border border-white/10 rounded-3xl p-6 shadow-2xl relative max-h-[90vh] flex flex-col">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-white/5 mb-4">
+        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+          <i class="fa-solid fa-magnifying-glass text-emerald-400"></i> Search Bills / බිල්පත් සෙවීම
+        </h3>
+        <button type="button" onclick="closeSearchBillsModal()" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <!-- Search Input -->
+      <div class="mb-4">
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+            <i class="fa-solid fa-magnifying-glass text-sm"></i>
+          </span>
+          <input type="text" id="billSearchInput" oninput="searchBills()" placeholder="Search by Receipt No, Payment Type, Customer name..." class="w-full bg-slate-950 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all">
+        </div>
+      </div>
+
+      <!-- Search Results Area -->
+      <div class="flex-1 overflow-y-auto min-h-[300px] max-h-[50vh] pr-1">
+        <div id="billSearchResults" class="space-y-3">
+          <!-- Rendered dynamically -->
+          <div class="text-center text-slate-500 text-xs py-10">
+            Type above to search matching invoices.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Script dependencies -->
+  <!-- Dexie.js (Local DB) -->
+  <script src="https://unpkg.com/dexie@latest/dist/dexie.js"></script>
+  <!-- Configurations & DB Initialization -->
+  <script src="js/config.js"></script>
+  <script src="js/db.js"></script>
+  <!-- Supabase CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+  <!-- Sync Layer -->
+  <script src="js/sync.js"></script>
+  <!-- POS controller logic -->
+  <script src="js/pos.js"></script>
+  <!-- Mobile Bottom Tab Bar (Phone Only) -->
+  <nav id="mobileTabBar">
+    <button class="mob-tab-btn active" id="mobTabProducts" onclick="switchMobTab('products')">
+      <i class="fa-solid fa-store"></i>
+      Products
+    </button>
+    <button class="mob-tab-btn" id="mobTabCart" onclick="switchMobTab('cart')" style="position:relative">
+      <i class="fa-solid fa-cart-shopping"></i>
+      <span id="mobCartBadge" class="mob-cart-badge" style="display:none">0</span>
+      Cart
+    </button>
+    <button class="mob-tab-btn" onclick="window.location.href='dashboard.html'">
+      <i class="fa-solid fa-chart-line"></i>
+      Dashboard
+    </button>
+    <button class="mob-tab-btn" onclick="logoutBranch()">
+      <i class="fa-solid fa-right-from-bracket"></i>
+      Logout
+    </button>
+  </nav>
+
+  <script>
+    // Mobile tab switching
+    function switchMobTab(tab) {
+      const productPanel = document.getElementById('productPanel');
+      const cartPanel    = document.getElementById('cartPanel');
+      const tabProducts  = document.getElementById('mobTabProducts');
+      const tabCart      = document.getElementById('mobTabCart');
+      if (tab === 'products') {
+        productPanel.classList.remove('mob-hidden');
+        cartPanel.classList.remove('mob-visible');
+        tabProducts.classList.add('active');
+        tabCart.classList.remove('active');
+      } else {
+        productPanel.classList.add('mob-hidden');
+        cartPanel.classList.add('mob-visible');
+        tabProducts.classList.remove('active');
+        tabCart.classList.add('active');
+      }
+    }
+    // Update cart badge count on mobile
+    function updateMobCartBadge(count) {
+      const badge = document.getElementById('mobCartBadge');
+      if (!badge) return;
+      if (count > 0) {
+        badge.textContent = count;
+        badge.style.display = 'flex';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+  </script>
+
+</body>
+</html>
+

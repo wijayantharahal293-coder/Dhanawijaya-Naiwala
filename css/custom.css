@@ -1,0 +1,571 @@
+/* css/custom.css */
+/* Premium Custom UI Styles and Animations for Dhanawijaya POS */
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.3);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(16, 185, 129, 0.2);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 185, 129, 0.4);
+}
+
+/* Keypad Button Active States */
+.keypad-btn:active {
+  transform: scale(0.95);
+  background-color: rgba(52, 211, 153, 0.15) !important;
+}
+
+/* Shake Animation for Login Errors */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+.animate-shake {
+  animation: shake 0.4s ease-in-out;
+}
+
+/* Custom CSS Glassmorphism Utility */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+/* Custom UI Grid transitions */
+.grid-item-card {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.grid-item-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px -10px rgba(16, 185, 129, 0.3);
+}
+
+/* ═══════════════════════════════════════════════
+   📱 MOBILE RESPONSIVE STYLES (Phone Optimized)
+   ═══════════════════════════════════════════════ */
+
+/* Mobile bottom tab navigation bar */
+#mobileTabBar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+
+  /* Show mobile bottom tab bar */
+  #mobileTabBar {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background: rgba(15, 23, 42, 0.97);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+    gap: 0;
+  }
+
+  .mob-tab-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 4px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #64748b;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: color 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .mob-tab-btn i {
+    font-size: 18px;
+    transition: transform 0.2s ease;
+  }
+
+  .mob-tab-btn.active {
+    color: #10b981;
+  }
+
+  .mob-tab-btn.active i {
+    transform: scale(1.1);
+  }
+
+  /* Cart badge on tab */
+  .mob-cart-badge {
+    position: absolute;
+    top: -4px;
+    right: -6px;
+    background: #10b981;
+    color: #000;
+    font-size: 9px;
+    font-weight: 700;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 99px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 3px;
+  }
+
+  /* Add padding at bottom so content not hidden behind tab bar */
+  body {
+    padding-bottom: 70px;
+  }
+
+  /* Header compact on mobile */
+  header {
+    padding: 10px 16px !important;
+    gap: 8px !important;
+  }
+
+  header h1 {
+    font-size: 15px !important;
+  }
+
+  /* POS main content area */
+  #posMainContent {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    height: calc(100vh - 60px - 70px);
+    overflow: hidden;
+  }
+
+  /* Mobile panel switching */
+  #productPanel {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+    transition: opacity 0.2s ease;
+  }
+
+  #cartPanel {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+    transition: opacity 0.2s ease;
+  }
+
+  #productPanel.mob-hidden {
+    display: none;
+  }
+
+  #cartPanel.mob-visible {
+    display: flex;
+  }
+
+  /* Product grid - 2 columns on phone */
+  #productGrid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+    padding: 8px !important;
+  }
+
+  /* Product cards - bigger touch targets */
+  .grid-item-card {
+    padding: 10px 8px !important;
+    border-radius: 14px !important;
+    min-height: 90px;
+  }
+
+  .grid-item-card:active {
+    transform: scale(0.96) !important;
+    background: rgba(16, 185, 129, 0.08) !important;
+  }
+
+  /* Search bar - full width on mobile */
+  #productSearch {
+    font-size: 16px !important; /* Prevent iOS zoom on focus */
+  }
+
+  /* Cart items - larger touch area */
+  #cartList > div {
+    padding: 10px 12px !important;
+  }
+
+  /* Checkout button - full width, bigger */
+  #checkoutBtn {
+    padding: 16px !important;
+    font-size: 15px !important;
+    border-radius: 16px !important;
+  }
+
+  /* Category filter chips - horizontal scroll */
+  #categoryFilter {
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    padding-bottom: 4px !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  #categoryFilter::-webkit-scrollbar { display: none; }
+
+  /* Category buttons bigger on mobile */
+  #categoryFilter button {
+    white-space: nowrap !important;
+    padding: 6px 14px !important;
+    font-size: 11px !important;
+    flex-shrink: 0;
+  }
+
+  /* Dashboard cards - 2 column on phone */
+  .xl\:grid-cols-6 {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  /* Dashboard transactions table - horizontal scroll */
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Modals - full screen on mobile */
+  .modal-content-box {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 20px 20px 0 0 !important;
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    margin: 0 !important;
+    max-height: 90vh !important;
+    overflow-y: auto !important;
+  }
+
+  /* Input fields - prevent iOS zoom */
+  input[type="text"],
+  input[type="number"],
+  input[type="tel"],
+  select {
+    font-size: 16px !important;
+  }
+
+  /* Smooth GPU-accelerated animations */
+  * {
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
+    will-change: auto;
+  }
+}
+
+/* Tablet (768px - 1023px) */
+@media (min-width: 768px) and (max-width: 1023px) {
+  #productGrid {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+
+  .xl\:grid-cols-6 {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   🖨️ PRINT STYLES - Thermal 80mm Receipt
+   ═══════════════════════════════════════════════ */
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+  html, body {
+    background: white !important;
+    color: black !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 80mm !important;
+    height: auto !important;
+  }
+  body > *:not(#receiptModal) {
+    display: none !important;
+  }
+  #receiptModal {
+    display: block !important;
+    position: static !important;
+    background: white !important;
+    width: 80mm !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  #receiptPrintModal {
+    position: static !important;
+    width: 72mm !important;
+    max-width: 72mm !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 4mm 2mm 5mm 2mm !important;
+    margin: 0 !important;
+    background: white !important;
+    color: black !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    border-radius: 0 !important;
+    -webkit-font-smoothing: none !important;
+    font-smooth: never !important;
+  }
+  #receiptPrintModal * {
+    color: #000000 !important;
+    -webkit-font-smoothing: none !important;
+    font-smooth: never !important;
+    text-shadow: 0.1px 0.1px 0px #000, -0.1px -0.1px 0px #000 !important;
+  }
+  #receiptPrintModal h3 {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    margin-bottom: 2px !important;
+  }
+  #receiptPrintModal p {
+    font-size: 11px !important;
+    margin: 3px 0 !important;
+  }
+  #receiptPrintModal span, #receiptPrintModal div {
+    font-size: 11px !important;
+  }
+  .no-print, #receiptPrintModal button, button {
+    display: none !important;
+  }
+  .receipt-print-spacer {
+    display: block !important;
+    height: 20mm !important;
+    width: 100% !important;
+    background: transparent !important;
+  }
+  #receiptPrintModal .item-row {
+    border-bottom: 1px dashed #000 !important;
+    padding-bottom: 5px !important;
+    margin-bottom: 5px !important;
+  }
+  #receiptPrintModal .item-row:last-child {
+    border-bottom: none !important;
+  }
+  #receiptPrintModal .border-t,
+  #receiptPrintModal .border-b,
+  #receiptPrintModal .border-dashed,
+  #receiptPrintModal .border-slate-300 {
+    border-color: #000 !important;
+  }
+}
+
+/* Hide spacer on screen */
+.receipt-print-spacer { display: none; }
+
+/* Screen mode item-row divider */
+.item-row {
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+}
+.item-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.3); /* Slate 900 */
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(16, 185, 129, 0.2); /* Emerald 500 with opacity */
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 185, 129, 0.4);
+}
+
+/* Keypad Button Active States */
+.keypad-btn:active {
+  transform: scale(0.95);
+  background-color: rgba(52, 211, 153, 0.15) !important; /* Emerald 400 */
+}
+
+/* Shake Animation for Login Errors */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+.animate-shake {
+  animation: shake 0.4s ease-in-out;
+}
+
+/* Custom CSS Glassmorphism Utility */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px border-white/5;
+}
+
+/* Custom UI Grid transitions */
+.grid-item-card {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.grid-item-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px -10px rgba(16, 185, 129, 0.3);
+}
+
+/* Print Styles for POS Receipts - Optimized for 3-inch (80mm) Thermal Printers */
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+  html, body {
+    background: white !important;
+    color: black !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 80mm !important;
+    height: auto !important;
+  }
+  
+  /* Hide all elements on the body except the receipt modal to prevent empty page height */
+  body > *:not(#receiptModal) {
+    display: none !important;
+  }
+  
+  /* Reset modal overlay styles for clean print */
+  #receiptModal {
+    display: block !important;
+    position: static !important;
+    background: white !important;
+    width: 80mm !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  
+  #receiptPrintModal {
+    position: static !important;
+    width: 72mm !important; /* Standard printable width for 80mm thermal paper */
+    max-width: 72mm !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 4mm 2mm 5mm 2mm !important;
+    margin: 0 !important;
+    background: white !important;
+    color: black !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    border-radius: 0 !important;
+    /* Force solid black rendering for thermal print head */
+    -webkit-font-smoothing: none !important;
+    -moz-osx-font-smoothing: none !important;
+    font-smooth: never !important;
+  }
+  
+  /* Thicken fonts slightly and remove grey anti-aliasing edges */
+  #receiptPrintModal * {
+    color: #000000 !important;
+    -webkit-font-smoothing: none !important;
+    -moz-osx-font-smoothing: none !important;
+    font-smooth: never !important;
+    text-shadow: 0.1px 0.1px 0px #000, -0.1px -0.1px 0px #000 !important;
+  }
+  
+  /* Compact typography for receipt details */
+  #receiptPrintModal h3 {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    margin-bottom: 2px !important;
+    text-shadow: 0.2px 0.2px 0px #000, -0.2px -0.2px 0px #000 !important;
+  }
+  #receiptPrintModal p {
+    font-size: 11px !important;
+    margin: 3px 0 !important;
+  }
+  #receiptPrintModal .grid {
+    display: grid !important;
+    gap: 2px !important;
+  }
+  #receiptPrintModal span {
+    font-size: 11px !important;
+  }
+  #receiptPrintModal div {
+    font-size: 11px !important;
+  }
+  
+  .no-print,
+  #receiptPrintModal button,
+  button {
+    display: none !important;
+  }
+  
+  /* Physical spacer to force printer to feed past the tear-off cutter */
+  .receipt-print-spacer {
+    display: block !important;
+    height: 20mm !important; /* 2.0 cm buffer space to clear the print head/cutter without wasting paper */
+    width: 100% !important;
+    background: transparent !important;
+  }
+
+  /* Divider lines between items in print mode */
+  #receiptPrintModal .item-row {
+    border-bottom: 1px dashed #000000 !important;
+    padding-bottom: 5px !important;
+    margin-bottom: 5px !important;
+  }
+  #receiptPrintModal .item-row:last-child {
+    border-bottom: none !important;
+    padding-bottom: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  /* Force solid black lines for all borders in print mode */
+  #receiptPrintModal .border-t,
+  #receiptPrintModal .border-b,
+  #receiptPrintModal .border-dashed,
+  #receiptPrintModal .border-double,
+  #receiptPrintModal .border-slate-300,
+  #receiptPrintModal .border-slate-200 {
+    border-color: #000000 !important;
+  }
+}
+
+/* Hide spacer on screen */
+.receipt-print-spacer {
+  display: none;
+}
+
+/* Screen mode item-row divider */
+.item-row {
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+}
+.item-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
